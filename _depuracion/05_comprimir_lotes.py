@@ -2,7 +2,7 @@
 # Candados: excluye tecnicos/fiscales/Sign; salta PDF firmados o cifrados; valida que el resultado abra y tenga
 # las mismas paginas; solo reemplaza si ahorra >20%; commit por archivo; registra todo en CSV.
 # Uso: LOTE=2000 MAX_MIN=360 GC=1 nice -n 19 odoo-bin shell --no-http < 05_comprimir_lotes.py
-import io, os, csv, subprocess, tempfile, time, datetime, collections
+import io, os, csv, resource, subprocess, tempfile, time, datetime, collections
 from PIL import Image, ImageOps
 from odoo.tools.pdf import PdfFileReader
 LOTE = int(os.environ.get('LOTE', '2000')); MAX_MIN = int(os.environ.get('MAX_MIN', '360')); GC = os.environ.get('GC', '1') == '1'
@@ -12,6 +12,13 @@ import fcntl; LOCK = open(os.path.join(BASE, '05.lock'), 'w'); fcntl.flock(LOCK,
 LOG = os.path.join(BASE, 'log_05_%s.csv' % datetime.datetime.now().strftime('%Y%m%d_%H%M'))
 Att = env['ir.attachment']; FS = Att._filestore(); t0 = time.time()
 hechos = set(open(HECHOS).read().split()) if os.path.exists(HECHOS) else set()
+# Cuarentena: si la corrida anterior murio procesando un archivo, ese archivo no se vuelve a intentar
+EN_CURSO = os.path.join(BASE, 'en_curso_05.txt')
+previo = open(EN_CURSO).read().strip() if os.path.exists(EN_CURSO) else ''
+if previo and previo not in hechos:
+    open(HECHOS, 'a').write(previo + '\n'); open(os.path.join(BASE, 'cuarentena_05.txt'), 'a').write(previo + '\n'); hechos.add(previo); print('CUARENTENA', previo)
+if GC:
+    Att._gc_file_store(); env.cr.commit()
 env.cr.execute("""SELECT store_fname, mimetype, array_agg(id), max(file_size) FROM ir_attachment WHERE store_fname IS NOT NULL
  AND mimetype IN ('application/pdf', 'image/jpeg') AND res_model IS NOT NULL
  AND res_model NOT IN ('ir.ui.view','ir.module.module','res.company','website','account.move','account.payment')
@@ -24,7 +31,7 @@ def pdf(raw):
         raise ValueError('firmado o cifrado')
     with tempfile.TemporaryDirectory() as d:
         i, o = os.path.join(d, 'i.pdf'), os.path.join(d, 'o.pdf'); open(i, 'wb').write(raw)
-        subprocess.run(['gs', '-q', '-dNOPAUSE', '-dBATCH', '-dSAFER', '-sDEVICE=pdfwrite', '-dCompatibilityLevel=1.5', '-dPDFSETTINGS=/ebook', '-sOutputFile=' + o, i], timeout=120, check=True)
+        subprocess.run(['gs', '-q', '-dNOPAUSE', '-dBATCH', '-dSAFER', '-sDEVICE=pdfwrite', '-dCompatibilityLevel=1.5', '-dPDFSETTINGS=/ebook', '-sOutputFile=' + o, i], timeout=120, check=True, preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_AS, (4 << 30, 4 << 30)))
         nuevo = open(o, 'rb').read()
     if paginas(nuevo) != paginas(raw):
         raise ValueError('paginas no coinciden')
@@ -40,7 +47,7 @@ with open(LOG, 'w', newline='') as f, open(HECHOS, 'a') as h:
         if time.time() - t0 > MAX_MIN * 60:
             print('TIEMPO agotado, se reanuda en la siguiente corrida'); break
         atts = Att.browse(ids); raw = open(os.path.join(FS, fname), 'rb').read(); t = tot[mime]; t[0] += 1; t[1] += len(raw)
-        nuevo_fname = fname
+        open(EN_CURSO, 'w').write(fname); nuevo_fname = fname
         try:
             nuevo = pdf(raw) if mime == 'application/pdf' else jpg(raw)
             if len(nuevo) < len(raw) * (1 - MIN_AHORRO):
@@ -53,6 +60,7 @@ with open(LOG, 'w', newline='') as f, open(HECHOS, 'a') as h:
         a = atts[0]
         w.writerow([' '.join(map(str, ids)), a.res_model, a.res_id, a.name, mime, len(raw), len(nuevo), estado, fname, nuevo_fname])
         h.write(fname + '\n' + (nuevo_fname + '\n' if nuevo_fname != fname else '')); h.flush(); f.flush()
+        open(EN_CURSO, 'w').close()
 if GC:
     Att._gc_file_store(); env.cr.commit()
 for m, (n, a, c, d, o) in tot.items():
