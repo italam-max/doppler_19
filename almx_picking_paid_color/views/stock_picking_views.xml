@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Color de fila: solo PICK/OUT con SO, en Listo (assigned) o En espera (confirmed/waiting).
+         Hecho, borrador y cancelado se quedan sin color. -->
+    <record id="view_picking_list_paid_color" model="ir.ui.view">
+        <field name="name">stock.picking.list.almx.paid.color</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree"/>
+        <field name="arch" type="xml">
+            <xpath expr="/list" position="attributes">
+                <attribute name="decoration-success">sale_id and picking_type_code != 'incoming' and state in ('assigned', 'confirmed', 'waiting') and almx_venta_pagada</attribute>
+                <attribute name="decoration-danger">sale_id and picking_type_code != 'incoming' and state in ('assigned', 'confirmed', 'waiting') and not almx_venta_pagada</attribute>
+            </xpath>
+            <xpath expr="//field[@name='picking_type_code']" position="after">
+                <field name="sale_id" column_invisible="True"/>
+                <field name="almx_venta_pagada" column_invisible="True"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Filtros para que Almacén aísle pagados / no pagados -->
+    <record id="view_picking_search_paid_filter" model="ir.ui.view">
+        <field name="name">stock.picking.search.almx.paid.filter</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_internal_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <separator/>
+                <filter name="almx_venta_pagada" string="Venta pagada"
+                        domain="[('sale_id', '!=', False), ('almx_venta_pagada', '=', True)]"/>
+                <filter name="almx_venta_no_pagada" string="Venta NO pagada"
+                        domain="[('sale_id', '!=', False), ('almx_venta_pagada', '=', False)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
