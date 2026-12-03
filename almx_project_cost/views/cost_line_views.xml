@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_almx_cost_line_list" model="ir.ui.view">
+        <field name="name">almx.project.cost.line.list</field>
+        <field name="model">almx.project.cost.line</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false"
+                  decoration-muted="state == 'comprometido'">
+                <field name="date"/>
+                <field name="task_id"/>
+                <field name="name"/>
+                <field name="source"/>
+                <field name="cost_category"/>
+                <field name="user_id" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'comprometido'"
+                       decoration-success="state == 'ejercido'"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount" sum="Total"/>
+                <button name="action_open_source" type="object" icon="fa-external-link"
+                        title="Abrir documento de origen"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_almx_cost_line_pivot" model="ir.ui.view">
+        <field name="name">almx.project.cost.line.pivot</field>
+        <field name="model">almx.project.cost.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Costos por proyecto" sample="1">
+                <field name="task_id" type="row"/>
+                <field name="cost_category" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_almx_cost_line_graph" model="ir.ui.view">
+        <field name="name">almx.project.cost.line.graph</field>
+        <field name="model">almx.project.cost.line</field>
+        <field name="arch" type="xml">
+            <graph string="Costos por categoría" type="bar" stacked="1" sample="1">
+                <field name="cost_category"/>
+                <field name="state"/>
+                <field name="amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_almx_cost_line_search" model="ir.ui.view">
+        <field name="name">almx.project.cost.line.search</field>
+        <field name="model">almx.project.cost.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="task_id"/>
+                <field name="sale_order_id"/>
+                <field name="name"/>
+                <field name="user_id"/>
+                <filter name="ejercido" string="Ejercido" domain="[('state', '=', 'ejercido')]"/>
+                <filter name="comprometido" string="Comprometido" domain="[('state', '=', 'comprometido')]"/>
+                <separator/>
+                <filter name="this_year" string="Este año"
+                        domain="[('date', '&gt;=', (context_today().replace(month=1, day=1)).strftime('%Y-%m-%d'))]"/>
+                <group>
+                    <filter name="group_task" string="Proyecto" context="{'group_by': 'task_id'}"/>
+                    <filter name="group_category" string="Categoría" context="{'group_by': 'cost_category'}"/>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                    <filter name="group_source" string="Origen" context="{'group_by': 'source'}"/>
+                    <filter name="group_month" string="Mes" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_almx_cost_lines" model="ir.actions.act_window">
+        <field name="name">Costos por proyecto</field>
+        <field name="res_model">almx.project.cost.line</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="search_view_id" ref="view_almx_cost_line_search"/>
+        <field name="context">{'search_default_group_task': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aún no hay gastos cargados a proyectos</p>
+            <p>Los gastos aparecen aquí cuando una solicitud de Aprobaciones con Proyecto se envía (comprometido) o se aprueba (ejercido).</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_almx_cost_lines"
+              name="Costos por proyecto"
+              parent="project.menu_project_report"
+              action="action_almx_cost_lines"
+              groups="group_cost_viewer"
+              sequence="50"/>
+</odoo>

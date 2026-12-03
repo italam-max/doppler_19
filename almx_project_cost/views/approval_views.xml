@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="approval_category_view_form_almx_cost" model="ir.ui.view">
+        <field name="name">approval.category.form.almx.cost</field>
+        <field name="model">approval.category</field>
+        <field name="inherit_id" ref="approvals.approval_category_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='option_settings']" position="inside">
+                <field name="almx_requires_project"/>
+                <field name="almx_default_cost_category" invisible="not almx_requires_project"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="approval_request_view_form_almx_cost" model="ir.ui.view">
+        <field name="name">approval.request.form.almx.cost</field>
+        <field name="model">approval.request</field>
+        <field name="inherit_id" ref="approvals.approval_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/*[1]" position="before">
+                <field name="almx_overrun" invisible="1"/>
+                <div class="alert alert-danger mb-2" role="alert" invisible="not almx_overrun">
+                    Esta solicitud rebasa el disponible del proyecto: requiere aprobación de Dirección.
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='category_id']" position="after">
+                <field name="almx_requires_project" invisible="1"/>
+                <field name="almx_task_id"
+                       invisible="not almx_requires_project and not almx_task_id"
+                       required="almx_requires_project"
+                       readonly="request_status != 'new'"
+                       options="{'no_create': True, 'no_open': True}"
+                       placeholder="SO o cliente del proyecto"/>
+                <field name="almx_main_so_id" invisible="not almx_task_id"
+                       options="{'no_open': True}"/>
+                <field name="almx_cost_category"
+                       invisible="not almx_requires_project and not almx_task_id"
+                       required="almx_requires_project"
+                       readonly="request_status != 'new'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="approval_request_view_search_almx_cost" model="ir.ui.view">
+        <field name="name">approval.request.search.almx.cost</field>
+        <field name="model">approval.request</field>
+        <field name="inherit_id" ref="approvals.approval_search_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="almx_task_id"/>
+                <filter name="almx_overrun" string="Sobregiro" domain="[('almx_overrun', '=', True)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

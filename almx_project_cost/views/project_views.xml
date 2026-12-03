@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_project_form_almx_cost" model="ir.ui.view">
+        <field name="name">project.project.form.almx.cost</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="almx_cost_enabled" groups="project.group_project_manager"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_task_form_almx_cost" model="ir.ui.view">
+        <field name="name">project.task.form.almx.cost</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_form2"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='project_id']" position="after">
+                <field name="almx_cost_enabled" invisible="1"/>
+                <field name="almx_currency_id" invisible="1"/>
+                <field name="almx_main_so_cancelled" invisible="1"/>
+            </xpath>
+
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_almx_open_cost_lines" type="object"
+                        class="oe_stat_button" icon="fa-money"
+                        invisible="not almx_cost_enabled or parent_id"
+                        groups="almx_project_cost.group_cost_viewer">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_value">
+                            <field name="almx_disponible" widget="monetary"
+                                   options="{'currency_field': 'almx_currency_id'}"/>
+                        </span>
+                        <span class="o_stat_text">Disponible</span>
+                    </div>
+                </button>
+            </xpath>
+
+            <xpath expr="//notebook" position="inside">
+                <page string="Estado de cuenta" name="almx_estado_cuenta"
+                      invisible="not almx_cost_enabled or parent_id"
+                      groups="almx_project_cost.group_cost_viewer">
+                    <div class="alert alert-warning mb-3" role="alert"
+                         invisible="not almx_main_so_cancelled">
+                        La SO principal está cancelada, por eso la venta es 0. Elige la SO vigente del proyecto.
+                    </div>
+                    <group>
+                        <group string="Venta">
+                            <field name="almx_main_so_id" options="{'no_create': True}"/>
+                            <field name="almx_venta" widget="monetary"
+                                   options="{'currency_field': 'almx_currency_id'}"/>
+                        </group>
+                        <group string="Costo">
+                            <field name="almx_ejercido" widget="monetary"
+                                   options="{'currency_field': 'almx_currency_id'}"/>
+                            <field name="almx_comprometido" widget="monetary"
+                                   options="{'currency_field': 'almx_currency_id'}"/>
+                            <field name="almx_disponible" widget="monetary"
+                                   options="{'currency_field': 'almx_currency_id'}"/>
+                            <field name="almx_consumo_pct" widget="percentage"/>
+                            <field name="almx_semaforo" widget="badge"
+                                   decoration-success="almx_semaforo == 'verde'"
+                                   decoration-warning="almx_semaforo == 'amarillo'"
+                                   decoration-danger="almx_semaforo == 'rojo'"/>
+                        </group>
+                    </group>
+                    <button name="action_almx_open_cost_lines" type="object"
+                            string="Ver movimientos" class="btn-secondary" icon="fa-list"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

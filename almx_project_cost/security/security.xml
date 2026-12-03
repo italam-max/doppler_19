@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Quien captura solicitudes con proyecto (Operaciones): solo lee tareas de proyectos con estado de cuenta -->
+    <record id="group_cost_requester" model="res.groups">
+        <field name="name">Costos de proyecto: captura gastos en solicitudes</field>
+    </record>
+
+    <!-- Coordinadores y gerentes: ven el estado de cuenta y el libro de costos -->
+    <record id="group_cost_viewer" model="res.groups">
+        <field name="name">Costos de proyecto: ver estado de cuenta</field>
+        <field name="implied_ids" eval="[(4, ref('group_cost_requester'))]"/>
+    </record>
+
+    <!-- Dirección: aprueba las solicitudes que rebasan el disponible -->
+    <record id="group_overrun_approver" model="res.groups">
+        <field name="name">Costos de proyecto: aprueba sobregiro (Dirección)</field>
+        <field name="implied_ids" eval="[(4, ref('group_cost_viewer'))]"/>
+    </record>
+
+    <record id="rule_task_cost_requester_read" model="ir.rule">
+        <field name="name">Costos de proyecto: solicitantes leen solo tareas con estado de cuenta</field>
+        <field name="model_id" ref="project.model_project_task"/>
+        <field name="groups" eval="[(4, ref('group_cost_requester'))]"/>
+        <field name="domain_force">[('almx_cost_enabled', '=', True)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+</odoo>
