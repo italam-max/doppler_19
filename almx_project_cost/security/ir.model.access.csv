@@ -1,3 +1,6 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_almx_cost_line_viewer,almx.project.cost.line viewer,model_almx_project_cost_line,group_cost_viewer,1,0,0,0
 access_project_task_cost_requester,project.task cost requester,project.model_project_task,group_cost_requester,1,0,0,0
+access_almx_crew_line_viewer,almx.project.crew.line viewer,model_almx_project_crew_line,group_cost_viewer,1,0,0,0
+access_almx_crew_line_operaciones,almx.project.crew.line operaciones,model_almx_project_crew_line,group_area_operaciones,1,1,1,1
+access_almx_crew_line_system,almx.project.crew.line admin,model_almx_project_crew_line,base.group_system,1,1,1,1

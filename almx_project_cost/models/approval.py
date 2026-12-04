@@ -69,7 +69,7 @@ class ApprovalRequest(models.Model):
         """Marca el sobregiro, deja la alerta en el chatter y agrega a Dirección como aprobador obligatorio."""
         self.ensure_one()
         currency = self.company_id.currency_id or self.env.company.currency_id
-        approvers = self.env.ref(OVERRUN_GROUP).sudo().user_ids.filtered("active")
+        approvers = self.env.ref(OVERRUN_GROUP).sudo().all_user_ids.filtered("active")
         new_users = approvers - self.approver_ids.user_id
         if new_users:
             self.env["approval.approver"].sudo().create([

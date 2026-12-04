@@ -73,7 +73,7 @@
     </record>
 
     <record id="action_almx_cost_lines" model="ir.actions.act_window">
-        <field name="name">Costos por proyecto</field>
+        <field name="name">Movimientos</field>
         <field name="res_model">almx.project.cost.line</field>
         <field name="view_mode">list,pivot,graph</field>
         <field name="search_view_id" ref="view_almx_cost_line_search"/>
@@ -83,11 +83,4 @@
             <p>Los gastos aparecen aquí cuando una solicitud de Aprobaciones con Proyecto se envía (comprometido) o se aprueba (ejercido).</p>
         </field>
     </record>
-
-    <menuitem id="menu_almx_cost_lines"
-              name="Costos por proyecto"
-              parent="project.menu_project_report"
-              action="action_almx_cost_lines"
-              groups="group_cost_viewer"
-              sequence="50"/>
 </odoo>

@@ -5,16 +5,42 @@
         <field name="name">Costos de proyecto: captura gastos en solicitudes</field>
     </record>
 
-    <!-- Coordinadores y gerentes: ven el estado de cuenta y el libro de costos -->
+    <!-- Consulta: ve la app Proyectos Alamex, el expediente y el libro de costos -->
     <record id="group_cost_viewer" model="res.groups">
         <field name="name">Costos de proyecto: ver estado de cuenta</field>
         <field name="implied_ids" eval="[(4, ref('group_cost_requester'))]"/>
     </record>
 
-    <!-- Dirección: aprueba las solicitudes que rebasan el disponible -->
+    <!-- Aprueba solicitudes que rebasan el disponible -->
     <record id="group_overrun_approver" model="res.groups">
         <field name="name">Costos de proyecto: aprueba sobregiro (Dirección)</field>
         <field name="implied_ids" eval="[(4, ref('group_cost_viewer'))]"/>
+    </record>
+
+    <!-- Áreas: cada una edita solo su bloque del expediente -->
+    <record id="group_area_ventas" model="res.groups">
+        <field name="name">Proyectos Alamex: área Ventas</field>
+        <field name="implied_ids" eval="[(4, ref('group_cost_viewer'))]"/>
+    </record>
+    <record id="group_area_operaciones" model="res.groups">
+        <field name="name">Proyectos Alamex: área Operaciones</field>
+        <field name="implied_ids" eval="[(4, ref('group_cost_viewer'))]"/>
+    </record>
+    <record id="group_area_compras" model="res.groups">
+        <field name="name">Proyectos Alamex: área Compras y Almacén</field>
+        <field name="implied_ids" eval="[(4, ref('group_cost_viewer'))]"/>
+    </record>
+    <record id="group_area_finanzas" model="res.groups">
+        <field name="name">Proyectos Alamex: área Finanzas</field>
+        <field name="implied_ids" eval="[(4, ref('group_cost_viewer'))]"/>
+    </record>
+    <record id="group_area_calidad" model="res.groups">
+        <field name="name">Proyectos Alamex: área Calidad</field>
+        <field name="implied_ids" eval="[(4, ref('group_cost_viewer'))]"/>
+    </record>
+    <record id="group_area_direccion" model="res.groups">
+        <field name="name">Proyectos Alamex: área Dirección</field>
+        <field name="implied_ids" eval="[(4, ref('group_overrun_approver'))]"/>
     </record>
 
     <record id="rule_task_cost_requester_read" model="ir.rule">

@@ -6,32 +6,42 @@ _logger = logging.getLogger(__name__)
 # Proyectos (tableros) que arrancan con estado de cuenta
 PROJECTS = ["Instalaciones"]
 
-# Categorías de Aprobaciones que exigen proyecto: (operador, valor, categoría de costo por defecto)
-CATEGORIES = [
-    ("=ilike", "Solicitud de Pago (Operaciones)", False),
-    ("=ilike", "Solicitud de Pago Urgente (Operaciones)", False),
-    ("=ilike", "Solicitud Viaje de Negocios (Operaciones)", "viaticos"),
-    ("ilike", "Vales de operaciones", "viaticos"),
-    ("=ilike", "Dispersión gasolina operaciones", "transporte"),
-]
+# Categorías de Aprobaciones que exigen proyecto (nombre exacto en es_MX) -> categoría de costo por defecto.
+# Los nombres son traducibles y algunas categorías copiadas conservan una traducción en_US
+# equivocada, por eso se compara contra el nombre en español y de forma exacta.
+CATEGORIES = {
+    "solicitud de pago (operaciones)": False,
+    "solicitud de pago urgente (operaciones)": False,
+    "solicitud viaje de negocios (operaciones)": "viaticos",
+    "solicitud de vales de operaciones ( azul y rosa)": "viaticos",
+    "dispersión gasolina operaciones": "transporte",
+}
+
+
+def _norm(name):
+    return " ".join((name or "").split()).lower()
 
 # SO dentro del nombre de la tarea: SO60394-..., SO 60394 / ..., EN-1-57730-A-MR ...
 SO_IN_NAME = re.compile(r"(?:SO\s?-?\s?)?(?<!\d)(\d{5})(?!\d)", re.IGNORECASE)
 
 
 def post_init_hook(env):
-    projects = env["project.project"].with_context(active_test=False).search(
-        [("name", "in", PROJECTS)]
+    # Los nombres de categorías se comparan en español si el idioma está activo
+    if env["res.lang"].search_count([("code", "=", "es_MX"), ("active", "=", True)]):
+        env = env(context=dict(env.context, lang="es_MX"))
+    projects = env["project.project"].with_context(active_test=False).search([]).filtered(
+        lambda p: p.name in PROJECTS
     )
     projects.write({"almx_cost_enabled": True})
 
-    Category = env["approval.category"].with_context(active_test=False)
-    for operator, value, default in CATEGORIES:
-        categories = Category.search([("name", operator, value)])
-        categories.write({
-            "almx_requires_project": True,
-            "almx_default_cost_category": default,
-        })
+    wanted = {_norm(n): d for n, d in CATEGORIES.items()}
+    for category in env["approval.category"].with_context(active_test=False).search([]):
+        key = _norm(category.name)
+        if key in wanted:
+            category.write({
+                "almx_requires_project": True,
+                "almx_default_cost_category": wanted[key],
+            })
 
     # Tareas principales sin SO: se intenta recuperar la SO desde el nombre
     tasks = env["project.task"].with_context(
